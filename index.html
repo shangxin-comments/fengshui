@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>八字运势</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#f5f0e8;min-height:100vh;overflow-x:hidden}
+
+.page{display:none;padding:16px;min-height:100vh}
+.page.active{display:block}
+
+/* 加载 */
+.loading-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:80vh}
+.yy-loader{width:52px;height:52px;border:4px solid #d4b896;border-top-color:#8B0000;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{margin-top:14px;color:#8B0000;font-size:14px;letter-spacing:6px}
+
+/* 头部 */
+.header{padding:8px 0 16px}
+.profile-bar{display:flex;justify-content:space-between;align-items:center}
+.date-text{font-size:18px;font-weight:700;color:#3d1a04}
+.sub-text{font-size:12px;color:#8B0000;display:block;margin-top:2px}
+.score-wrap{display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.score-ring{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.score-ring.high{background:linear-gradient(135deg,#2d8a4e,#4caf50)}
+.score-ring.mid{background:linear-gradient(135deg,#a1882b,#cdb93d)}
+.score-ring.low{background:linear-gradient(135deg,#c62828,#e53935)}
+.score-num{font-size:20px;font-weight:800;color:#fff;line-height:1}
+.score-unit{font-size:9px;color:rgba(255,255,255,.8)}
+.score-label{font-size:10px;color:#8B0000;margin-top:4px;font-weight:600}
+
+/* 卡片 */
+.card{background:#fff;border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 2px 12px rgba(92,16,16,.06)}
+.card-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #f0e4d0}
+.card-title{font-size:15px;font-weight:700;color:#3d1a04}
+.card-link{font-size:12px;color:#8B0000;cursor:pointer;border:none;background:none}
+
+/* 八字排盘 */
+.pillars{display:flex;justify-content:space-around;margin-bottom:12px}
+.pillar{display:flex;flex-direction:column;align-items:center}
+.pillar-lbl{font-size:11px;color:#bbb;margin-bottom:4px}
+.pillar-val{font-size:14px;font-weight:600;color:#3d1a04}
+.pillar-val.accent{color:#8B0000;font-size:16px}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badge{font-size:11px;background:#fdf0ed;color:#8B0000;padding:2px 10px;border-radius:10px}
+
+/* 十神 */
+.shen-row{display:flex;align-items:flex-start;gap:14px}
+.shen-char{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff;flex-shrink:0}
+.shen-char.wx-wood{background:linear-gradient(135deg,#2d8a4e,#4caf50)}
+.shen-char.wx-fire{background:linear-gradient(135deg,#c62828,#e53935)}
+.shen-char.wx-earth{background:linear-gradient(135deg,#a1882b,#cdb93d)}
+.shen-char.wx-metal{background:linear-gradient(135deg,#b8860b,#ffd700)}
+.shen-char.wx-water{background:linear-gradient(135deg,#1565c0,#42a5f5)}
+.shen-info{flex:1}
+.shen-desc{font-size:13px;color:#555;display:block;line-height:1.6}
+.shen-note{font-size:12px;color:#8B0000;display:block;margin-top:6px;font-style:italic}
+
+/* 宜忌 */
+.yj-grid{display:flex;gap:12px}
+.yj-col{flex:1}
+.yj-title{font-size:22px;font-weight:900;text-align:center;padding:2px 0 8px;margin-bottom:6px}
+.yj-title.yi{color:#2d8a4e;border-bottom:2px solid #4caf50}
+.yj-title.ji{color:#c62828;border-bottom:2px solid #e53935}
+.yj-item{display:flex;align-items:center;gap:6px;padding:5px 0;font-size:12px;color:#555}
+.yj-icon{font-size:10px;width:16px;text-align:center}
+.suit .yj-icon{color:#4caf50}
+.avoid .yj-icon{color:#e53935}
+
+/* 幸运指南 */
+.lucky-grid{display:flex;flex-direction:column;gap:10px}
+.lucky-row{display:flex;align-items:center;gap:12px}
+.lucky-lbl{font-size:13px;color:#999;min-width:60px}
+.lucky-val{font-size:15px;font-weight:600;color:#3d1a04}
+.colors{display:flex;align-items:center;gap:6px;font-size:14px;color:#555}
+.cdot{width:16px;height:16px;border-radius:50%;border:1px solid #ddd}
+
+/* 底部 */
+.footer{display:flex;flex-direction:column;align-items:center;padding:20px 0 40px}
+.btn-refresh{background:none;border:1px solid #8B0000;color:#8B0000;font-size:14px;padding:8px 32px;border-radius:20px;cursor:pointer}
+.footer-tip{margin-top:10px;font-size:11px;color:#ccc}
+
+/* ====== SETUP 页面 ====== */
+.setup-wrap{padding:10px 0}
+.form-card{background:#fff;border-radius:14px;padding:24px 18px;box-shadow:0 2px 16px rgba(92,16,16,.08)}
+.form-hd{text-align:center;margin-bottom:24px}
+.form-title{font-size:20px;font-weight:700;color:#5c1010}
+.form-sub{display:block;font-size:12px;color:#999;margin-top:6px}
+.fg{margin-bottom:20px}
+.fg-lbl{font-size:14px;font-weight:600;color:#3d1a04;display:block;margin-bottom:8px}
+.picker-row{display:flex;gap:8px}
+.picker{flex:1;background:#fdf8f0;border:1px solid #e0c9a6;padding:10px;border-radius:8px;font-size:15px;color:#5c1010;text-align:center;cursor:pointer}
+select.picker{appearance:none;-webkit-appearance:none}
+.hint{display:block;font-size:11px;color:#bbb;margin-top:6px}
+.btn-save{width:100%;background:linear-gradient(135deg,#8B0000,#c41e3a);color:#ffd700;font-size:16px;font-weight:700;padding:12px;border-radius:10px;border:none;cursor:pointer;margin-top:24px}
+.save-hint{text-align:center;margin-top:14px;font-size:12px;color:#4caf50}
+
+/* Toast */
+.toast{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,.75);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;z-index:999;pointer-events:none;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ====== 主页面 ====== -->
+<div class="page active" id="page-main">
+  <div class="loading-wrap" id="loading">
+    <div class="yy-loader"></div>
+    <div class="loading-text">推演命盘...</div>
+  </div>
+  <div id="main-content" style="display:none"></div>
+</div>
+
+<!-- ====== 设置页面 ====== -->
+<div class="page" id="page-setup">
+  <div class="setup-wrap">
+    <div class="form-card">
+      <div class="form-hd">
+        <div class="form-title">填写出生信息</div>
+        <div class="form-sub">用于八字排盘，信息仅保存在本地</div>
+      </div>
+      <div class="fg">
+        <div class="fg-lbl">出生日期</div>
+        <div class="picker-row">
+          <select class="picker" id="sel-year"></select>
+          <select class="picker" id="sel-month"></select>
+          <select class="picker" id="sel-day"></select>
+        </div>
+      </div>
+      <div class="fg">
+        <div class="fg-lbl">出生时辰</div>
+        <select class="picker" id="sel-hour" style="width:100%"></select>
+        <div class="hint">时辰影响时柱，对应不同的天干地支组合</div>
+      </div>
+      <div class="fg">
+        <div class="fg-lbl">性别</div>
+        <select class="picker" id="sel-gender" style="width:100%">
+          <option value="male">男</option>
+          <option value="female">女</option>
+        </select>
+        <div class="hint">性别影响大运顺逆排列</div>
+      </div>
+      <button class="btn-save" onclick="saveProfile()">保存信息 · 开始推运</button>
+      <div class="save-hint" id="profile-hint" style="display:none">✓ 检测到已有档案，修改后将覆盖</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== 八字推算模块 ====================
+const TIAN_GAN=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+const DI_ZHI=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+const WU_XING=['木','火','土','金','水'];
+const TG_WX=[0,0,1,1,2,2,3,3,4,4];
+const DZ_WX=[4,2,0,0,2,1,1,2,3,3,2,4];
+const TG_YY=[1,0,1,0,1,0,1,0,1,0];
+const SHENG_XIAO=['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪'];
+const JQ=[{m:2,d:4},{m:3,d:6},{m:4,d:5},{m:5,d:6},{m:6,d:6},{m:7,d:7},{m:8,d:7},{m:9,d:8},{m:10,d:8},{m:11,d:7},{m:12,d:7},{m:1,d:6}];
+const WSD=[0,2,4,6,8,0,2,4,6,8];
+
+function isBeforeJQ(y,m,d,ji){
+  let jm=JQ[ji].m; if(ji===11)jm=1;
+  if(m<jm)return true; if(m>jm)return false;
+  return d<JQ[ji].d;
+}
+function getJQM(y,m,d){
+  for(let i=0;i<12;i++){let jm=JQ[i].m; if(i===11)jm=1; if(m<jm||(m===jm&&d<JQ[i].d)) return(i-1+12)%12;}
+  return 11;
+}
+function calcYear(y,m,d){
+  let sy=isBeforeJQ(y,m,d,0)?y-1:y;
+  let idx=((sy-4)%60+60)%60;
+  return{gz:TIAN_GAN[idx%10]+DI_ZHI[idx%12],tg:idx%10,dz:idx%12,sx:SHENG_XIAO[idx%12]};
+}
+function calcMonth(y,m,d){
+  let ytg=calcYear(y,m,d).tg;
+  let jqm=getJQM(y,m,d);
+  let dz=(jqm+2)%12,tg=(ytg*2+jqm)%10;
+  return{gz:TIAN_GAN[tg]+DI_ZHI[dz],tg,dz};
+}
+function calcDay(y,m,d){
+  let base=new Date(2000,0,1),target=new Date(y,m-1,d);
+  let diff=Math.round((target-base)/86400000);
+  let idx=((diff%60)+60)%60;
+  return{gz:TIAN_GAN[idx%10]+DI_ZHI[idx%12],tg:idx%10,dz:idx%12};
+}
+function calcHour(dtg,h){
+  let dz=Math.floor(((h+1)%24)/2),tg=(WSD[dtg]+dz)%10;
+  return{gz:TIAN_GAN[tg]+DI_ZHI[dz],tg,dz};
+}
+function calcBaZi(y,m,d,h){
+  let yp=calcYear(y,m,d),mp=calcMonth(y,m,d),dp=calcDay(y,m,d),hp=calcHour(dp.tg,h);
+  return{year:yp,month:mp,day:dp,hour:hp,riZhu:dp.gz,riGan:TIAN_GAN[dp.tg],riWX:TG_WX[dp.tg],riYY:TG_YY[dp.tg]};
+}
+function calcShiShen(ri,tg){
+  let rx=TG_WX[ri],ry=TG_YY[ri],gx=TG_WX[tg],gy=TG_YY[tg];
+  if(rx===gx)return ry===gy?'比肩':'劫财';
+  let woKe=(rx+2)%5,keWo=(rx+3)%5,shengWo=(rx+4)%5;
+  if(gx===shengWo)return ry===gy?'偏印':'正印';
+  if(gx===keWo)return ry===gy?'七杀':'正官';
+  if(gx===woKe)return ry===gy?'偏财':'正财';
+  return ry===gy?'食神':'伤官';
+}
+function calcDailyFortune(bz,y,m,d){
+  let tp=calcDay(y,m,d),ri=bz.day.tg,ti=tp.tg;
+  let rw=TG_WX[ri],tw=TG_WX[ti],tdz=tp.dz,tdzw=DZ_WX[tdz];
+  let ss=calcShiShen(ri,ti);
+  let sWo=(rw+4)%5,wS=(rw+1)%5,kWo=(rw+3)%5,wK=(rw+2)%5;
+  let score=70,ed='';
+  if(tw===rw){score+=10;ed='今日与命主同气，气场和谐，做事顺手。';}
+  else if(tw===sWo){score+=15;ed='今日生助命主，贵人运强，适合向长辈请教、寻求支持。';}
+  else if(tw===kWo){score-=10;ed='今日克制命主，略有压力，需谨慎行事，不宜强出头。';}
+  else if(tw===wS){score-=5;ed='今日命主输出，适合创意表达，但注意精力消耗，劳逸结合。';}
+  else if(tw===wK){score+=5;ed='今日命主克制对方，有掌控力，适合推进事务、谈判交涉。';}
+  if(tdzw===sWo)score+=5; if(tdzw===kWo)score-=5;
+  score=Math.max(10,Math.min(98,score));
+  let adv=getAdvice(ss);
+  let wxMap={0:'wx-wood',1:'wx-fire',2:'wx-earth',3:'wx-metal',4:'wx-water'};
+  let wxColor={0:['绿色','青色'],1:['红色','紫色'],2:['黄色','棕色'],3:['白色','金色'],4:['黑色','蓝色']};
+  let wxNum={0:[3,8],1:[2,7],2:[5,0],3:[4,9],4:[1,6]};
+  let wxDir={0:'东方',1:'南方',2:'中央',3:'西方',4:'北方'};
+  return{
+    date:y+'年'+m+'月'+d+'日',
+    todayGZ:tp.gz,todayWX:WU_XING[tw],todayWXC:wxMap[tw],
+    shiShen:ss,energyDesc:ed,score,
+    suitable:adv.suitable,avoid:adv.avoid,note:adv.note,
+    luckyColor:wxColor[rw],luckyNumber:wxNum[rw],luckyDirection:wxDir[rw]
+  };
+}
+function getAdvice(ss){
+  let m={
+    '比肩':{s:['团队合作','朋友聚会','公平竞争','学习技能'],a:['独断专行','冲动决策','过度竞争','忽视他人'],n:'比肩相助，适合借助同辈力量，齐心协力能成事。'},
+    '劫财':{s:['锻炼身体','技术创新','独立工作','适度冒险'],a:['大额投资','轻信他人','赌博投机','借贷担保'],n:'劫财当道，需守好财务边界，不宜与人牵扯金钱往来。'},
+    '正印':{s:['读书学习','拜见师长','考取证书','修养身心'],a:['急功近利','投机取巧','忽视家庭','饮食不规律'],n:'正印护身，贵人运佳，宜静心学习或向长辈求教。'},
+    '偏印':{s:['独处思考','研究钻研','艺术创作','冥想内观'],a:['随大流盲从','过多社交','介入纷争','重大签约'],n:'偏印偏锋，思维敏锐独特，适合独立研究与创意工作。'},
+    '正官':{s:['遵守纪律','按部就班','面试求职','制定计划'],a:['违规操作','冲动顶撞','忽略细节','迟到早退'],n:'正官当值，宜恪守规则、履行职责，自律者得天助。'},
+    '七杀':{s:['果断决策','挑战难题','锻炼身体','突破舒适区'],a:['与人争执','冒险行驶','情绪化发言','高强度加班'],n:'七杀临身，压力即是动力，但需防范冲突与过劳。'},
+    '正财':{s:['理财盘点','稳健投资','工作创收','适度消费'],a:['冲动购物','风险融资','轻信暴利','大手大脚'],n:'正财入命，适合踏实赚钱、合理规划财务，细水长流。'},
+    '偏财':{s:['商业谈判','开拓客源','短期理财','社交应酬'],a:['贪心不足','沉迷投机','借贷扩张','超过承受'],n:'偏财流动，意外之喜可期，但勿贪心，见好就收。'},
+    '食神':{s:['美食品鉴','创意写作','聚会交流','放松身心'],a:['暴饮暴食','说话太直','懒散度日','过度消费'],n:'食神临日，心情舒畅，适合享受生活、表达自我。'},
+    '伤官':{s:['展现才华','技术攻关','深度创作','突破创新'],a:['口无遮拦','挑战权威','意气用事','忽视规则'],n:'伤官吐秀，才华横溢但需收敛锋芒，谨防言多必失。'}
+  };
+  return m[ss]||m['比肩'];
+}
+
+// ==================== 应用逻辑 ====================
+function toast(msg){let t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500);}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+}
+
+function getToday(){let d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+
+// ==================== 设置页面 ====================
+function initSetup(){
+  let s=document.getElementById('sel-year');
+  for(let y=2026;y>=1950;y--){let o=document.createElement('option');o.value=y;o.textContent=y+'年';s.appendChild(o);}
+  let sm=document.getElementById('sel-month');
+  for(let m=1;m<=12;m++){let o=document.createElement('option');o.value=m;o.textContent=m+'月';sm.appendChild(o);}
+  let sd=document.getElementById('sel-day');
+  for(let d=1;d<=31;d++){let o=document.createElement('option');o.value=d;o.textContent=d+'日';sd.appendChild(o);}
+  let sh=document.getElementById('sel-hour');
+  for(let h=0;h<24;h++){let dz=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];let si=Math.floor(((h+1)%24)/2);let o=document.createElement('option');o.value=h;o.textContent=h+':00（'+dz[si]+'时）';sh.appendChild(o);}
+  let saved=JSON.parse(localStorage.getItem('birthInfo')||'null');
+  if(saved){
+    document.getElementById('sel-year').value=saved.y;
+    document.getElementById('sel-month').value=saved.m;
+    document.getElementById('sel-day').value=saved.d;
+    document.getElementById('sel-hour').value=saved.h;
+    document.getElementById('sel-gender').value=saved.g;
+    document.getElementById('profile-hint').style.display='block';
+  }
+}
+
+function saveProfile(){
+  let y=parseInt(document.getElementById('sel-year').value);
+  let m=parseInt(document.getElementById('sel-month').value);
+  let d=parseInt(document.getElementById('sel-day').value);
+  let h=parseInt(document.getElementById('sel-hour').value);
+  let g=document.getElementById('sel-gender').value;
+  localStorage.setItem('birthInfo',JSON.stringify({y,m,d,h,g}));
+  toast('保存成功');
+  setTimeout(()=>{showPage('main');loadMain();},600);
+}
+
+// ==================== 主页 ====================
+function loadMain(){
+  let info=JSON.parse(localStorage.getItem('birthInfo')||'null');
+  if(!info){showPage('setup');return;}
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('main-content').style.display='none';
+  setTimeout(()=>{
+    let now=new Date();
+    let bz=calcBaZi(info.y,info.m,info.d,info.h);
+    let ft=calcDailyFortune(bz,now.getFullYear(),now.getMonth()+1,now.getDate());
+    // 八字展示数据
+    let bd={
+      ygz:bz.year.gz+' · '+bz.year.sx,
+      mgz:bz.month.gz, dgz:bz.day.gz, hgz:bz.hour.gz,
+      riGan:bz.riGan, riWX:WU_XING[bz.riWX], riYY:bz.riYY?'阳':'阴', sx:bz.year.sx
+    };
+    renderMain(ft,bd);
+    document.getElementById('loading').style.display='none';
+    document.getElementById('main-content').style.display='block';
+    // 分数动画
+    animateScore(ft.score);
+  },400);
+}
+
+function renderMain(ft,bd){
+  let sc=ft.score>60?'high':ft.score>30?'mid':'low';
+  let html=`
+    <div class="header">
+      <div class="profile-bar">
+        <div>
+          <span class="date-text">${ft.date}</span>
+          <span class="sub-text">今日 · ${ft.todayGZ} · ${ft.todayWX}行</span>
+        </div>
+        <div class="score-wrap" onclick="showPage('setup');initSetup()">
+          <div class="score-ring ${sc}">
+            <span class="score-num" id="score-num">0</span>
+            <span class="score-unit">分</span>
+          </div>
+          <span class="score-label">${bd.riGan}日主</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">命盘 · 四柱八字</span>
+        <button class="card-link" onclick="showPage('setup');initSetup()">修改 ›</button>
+      </div>
+      <div class="pillars">
+        <div class="pillar"><span class="pillar-lbl">年柱</span><span class="pillar-val">${bd.ygz}</span></div>
+        <div class="pillar"><span class="pillar-lbl">月柱</span><span class="pillar-val">${bd.mgz}</span></div>
+        <div class="pillar"><span class="pillar-lbl">日柱</span><span class="pillar-val accent">${bd.dgz}</span></div>
+        <div class="pillar"><span class="pillar-lbl">时柱</span><span class="pillar-val">${bd.hgz}</span></div>
+      </div>
+      <div class="badges">
+        <span class="badge">${bd.riGan}日主</span><span class="badge">${bd.riWX}命</span>
+        <span class="badge">${bd.riYY}年</span><span class="badge">属${bd.sx}</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">今日气运</span></div>
+      <div class="shen-row">
+        <div class="shen-char ${ft.todayWXC}">${ft.shiShen}</div>
+        <div class="shen-info">
+          <span class="shen-desc">${ft.energyDesc}</span>
+          <span class="shen-note">${ft.note}</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">今日宜忌</span></div>
+      <div class="yj-grid">
+        <div class="yj-col suit">
+          <div class="yj-title yi">宜</div>
+          ${ft.suitable.map(x=>`<div class="yj-item"><span class="yj-icon">✔</span><span>${x}</span></div>`).join('')}
+        </div>
+        <div class="yj-col avoid">
+          <div class="yj-title ji">忌</div>
+          ${ft.avoid.map(x=>`<div class="yj-item"><span class="yj-icon">✘</span><span>${x}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">幸运指南</span></div>
+      <div class="lucky-grid">
+        <div class="lucky-row"><span class="lucky-lbl">幸运色</span><div class="colors">${ft.luckyColor.map(c=>`<span class="cdot" style="background:${c}"></span><span>${c}</span>`).join('')}</div></div>
+        <div class="lucky-row"><span class="lucky-lbl">幸运数字</span><span class="lucky-val">${ft.luckyNumber[0]} · ${ft.luckyNumber[1]}</span></div>
+        <div class="lucky-row"><span class="lucky-lbl">吉方</span><span class="lucky-val">${ft.luckyDirection}</span></div>
+      </div>
+    </div>
+    <div class="footer">
+      <button class="btn-refresh" onclick="loadMain()">重新推演</button>
+      <span class="footer-tip">基于八字命理推演 · 仅供参考娱乐</span>
+    </div>`;
+  document.getElementById('main-content').innerHTML=html;
+}
+
+function animateScore(target){
+  let current=0,step=Math.max(1,Math.floor(target/35));
+  let timer=setInterval(()=>{
+    current+=step;
+    if(current>=target){current=target;clearInterval(timer);}
+    let el=document.getElementById('score-num');
+    if(el)el.textContent=current;
+  },35);
+}
+
+// ==================== 启动 ====================
+(function(){
+  initSetup();
+  let info=localStorage.getItem('birthInfo');
+  if(!info){showPage('setup');}
+  else{loadMain();}
+})();
+</script>
+</body>
+</html>
