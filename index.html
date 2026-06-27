@@ -259,14 +259,20 @@ function showPage(id){
 function getToday(){let d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
 
 // ==================== 设置页面 ====================
+let _setupInited=false;
 function initSetup(){
+  if(_setupInited)return; _setupInited=true;
   let s=document.getElementById('sel-year');
+  s.innerHTML='';
   for(let y=2026;y>=1950;y--){let o=document.createElement('option');o.value=y;o.textContent=y+'年';s.appendChild(o);}
   let sm=document.getElementById('sel-month');
+  sm.innerHTML='';
   for(let m=1;m<=12;m++){let o=document.createElement('option');o.value=m;o.textContent=m+'月';sm.appendChild(o);}
   let sd=document.getElementById('sel-day');
+  sd.innerHTML='';
   for(let d=1;d<=31;d++){let o=document.createElement('option');o.value=d;o.textContent=d+'日';sd.appendChild(o);}
   let sh=document.getElementById('sel-hour');
+  sh.innerHTML='';
   for(let h=0;h<24;h++){let dz=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];let si=Math.floor(((h+1)%24)/2);let o=document.createElement('option');o.value=h;o.textContent=h+':00（'+dz[si]+'时）';sh.appendChild(o);}
   let saved=JSON.parse(localStorage.getItem('birthInfo')||'null');
   if(saved){
@@ -280,38 +286,51 @@ function initSetup(){
 }
 
 function saveProfile(){
-  let y=parseInt(document.getElementById('sel-year').value);
-  let m=parseInt(document.getElementById('sel-month').value);
-  let d=parseInt(document.getElementById('sel-day').value);
-  let h=parseInt(document.getElementById('sel-hour').value);
-  let g=document.getElementById('sel-gender').value;
-  localStorage.setItem('birthInfo',JSON.stringify({y,m,d,h,g}));
-  toast('保存成功');
-  setTimeout(()=>{showPage('main');loadMain();},600);
+  try{
+    let y=parseInt(document.getElementById('sel-year').value)||2000;
+    let m=parseInt(document.getElementById('sel-month').value)||1;
+    let d=parseInt(document.getElementById('sel-day').value)||1;
+    let h=parseInt(document.getElementById('sel-hour').value)||12;
+    let g=document.getElementById('sel-gender').value||'male';
+    localStorage.setItem('birthInfo',JSON.stringify({y,m,d,h,g}));
+    toast('保存成功');
+    showPage('main');
+    loadMain();
+  }catch(e){
+    toast('保存失败，请刷新重试');
+  }
 }
 
 // ==================== 主页 ====================
 function loadMain(){
-  let info=JSON.parse(localStorage.getItem('birthInfo')||'null');
-  if(!info){showPage('setup');return;}
-  document.getElementById('loading').style.display='flex';
-  document.getElementById('main-content').style.display='none';
-  setTimeout(()=>{
-    let now=new Date();
-    let bz=calcBaZi(info.y,info.m,info.d,info.h);
-    let ft=calcDailyFortune(bz,now.getFullYear(),now.getMonth()+1,now.getDate());
-    // 八字展示数据
-    let bd={
-      ygz:bz.year.gz+' · '+bz.year.sx,
-      mgz:bz.month.gz, dgz:bz.day.gz, hgz:bz.hour.gz,
-      riGan:bz.riGan, riWX:WU_XING[bz.riWX], riYY:bz.riYY?'阳':'阴', sx:bz.year.sx
-    };
-    renderMain(ft,bd);
-    document.getElementById('loading').style.display='none';
-    document.getElementById('main-content').style.display='block';
-    // 分数动画
-    animateScore(ft.score);
-  },400);
+  var info;
+  try{info=JSON.parse(localStorage.getItem('birthInfo')||'null');}catch(e){info=null;}
+  if(!info){showPage('setup');initSetup();return;}
+  var loading=document.getElementById('loading');
+  var content=document.getElementById('main-content');
+  if(!loading||!content){showPage('setup');initSetup();return;}
+  loading.style.display='flex';
+  content.style.display='none';
+  setTimeout(function(){
+    try{
+      var now=new Date();
+      var bz=calcBaZi(info.y,info.m,info.d,info.h);
+      var ft=calcDailyFortune(bz,now.getFullYear(),now.getMonth()+1,now.getDate());
+      var bd={
+        ygz:bz.year.gz+' · '+bz.year.sx,
+        mgz:bz.month.gz, dgz:bz.day.gz, hgz:bz.hour.gz,
+        riGan:bz.riGan, riWX:WU_XING[bz.riWX], riYY:bz.riYY?'阳':'阴', sx:bz.year.sx
+      };
+      renderMain(ft,bd);
+      loading.style.display='none';
+      content.style.display='block';
+      animateScore(ft.score);
+    }catch(e){
+      loading.style.display='none';
+      content.style.display='block';
+      content.innerHTML='<div style="text-align:center;padding:40px;color:#c62828"><p>计算出错，请刷新页面重试</p><p style="font-size:12px;color:#999;margin-top:8px">'+e.message+'</p></div>';
+    }
+  },300);
 }
 
 function renderMain(ft,bd){
