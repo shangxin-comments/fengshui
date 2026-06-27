@@ -230,8 +230,24 @@ function calcDailyFortune(bz,y,m,d){
     shiShen:ss,energyDesc:ed,score,
     suitable:adv.suitable,avoid:adv.avoid,note:adv.note,
     stockAdvice:getStockAdvice(ss,score),
+    poolAdvice:getPoolAdvice(ss,score),
     luckyColor:wxColor[rw],luckyNumber:wxNum[rw],luckyDirection:wxDir[rw]
   };
+}
+function getPoolAdvice(ss,score){
+  let advice={
+    '比肩':{rating:'★★★☆☆',feel:'手感平稳，不温不火',white:'白球走位正常，不会太离谱',pocket:'中等偏上，简单球能进',tip:'适合和你水平相当的人对局，拼基本功。'},
+    '劫财':{rating:'★★☆☆☆',feel:'手感偏涩，容易打薄',white:'白球容易摔袋，长台少发力',pocket:'贴库球成功率低，别勉强',tip:'今天适合防守为主，别逞强打难度球。'},
+    '正印':{rating:'★★★★☆',feel:'手感柔和，食指灵敏',white:'走位精准，控球在线',pocket:'稳定性好，连进球概率高',tip:'状态好，适合打正式比赛或挑战高手。'},
+    '偏印':{rating:'★★★☆☆',feel:'时好时坏，波动大',white:'偶尔神来之笔走位惊艳',pocket:'常规球还行，巧球看运气',tip:'第一局先热身感受手感，别一上来就全力。'},
+    '正官':{rating:'★★★★☆',feel:'稳健扎实，少有失误',white:'节奏感好，母球听话',pocket:'稳扎稳打，一杆一杆进',tip:'按部就班打就行，不用花哨，实用主义至上。'},
+    '七杀':{rating:'★☆☆☆☆',feel:'手腕发紧，容易手抖',white:'白球容易洗袋，少打低杆',pocket:'关键球容易掉链子',tip:'今天不宜赌球，当娱乐随便玩玩就好，别较真。'},
+    '正财':{rating:'★★★★☆',feel:'手感绵密，越打越顺',white:'母球控制到位，走位合理',pocket:'连击有感觉，一杆清台可期',tip:'耐心打，不急不躁，今天适合九球。'},
+    '偏财':{rating:'★★★☆☆',feel:'运气成分偏大',white:'偶尔歪打正着，走位出奇迹',pocket:'有"神仙球"命，但别依赖',tip:'多打中袋，少冲长台，运气在你这边。'},
+    '食神':{rating:'★★★★☆',feel:'轻松写意，手感自然',white:'节奏舒服，不慌不忙',pocket:'心态好进袋率就高',tip:'边打边聊天也行，享受过程比赢球重要。'},
+    '伤官':{rating:'★★☆☆☆',feel:'想打花式但容易翻车',white:'想走极限位容易失误',pocket:'简单球别玩花的，老老实实打',tip:'收起你的跳球和扎杆，今天基本功更靠谱。'}
+  };
+  return advice[ss]||advice['比肩'];
 }
 function getStockAdvice(ss,score){
   let advice={
@@ -423,6 +439,21 @@ function renderMain(ft,bd){
         <div style="text-align:center"><span style="font-size:10px;color:#999;display:block">操作方向</span><span style="font-size:18px;font-weight:700;color:${ft.stockAdvice.dir==='buy'?'#c62828':ft.stockAdvice.dir==='sell'?'#2d8a4e':'#666'}">${ft.stockAdvice.dir==='buy'?'看多':ft.stockAdvice.dir==='sell'?'看空':'观望'}</span></div>
       </div>
       <div style="text-align:center;margin-top:8px;font-size:10px;color:#c9a87c">⚠ 仅供娱乐，不构成投资建议。股市有风险，入市需谨慎。</div>
+    </div>
+    <div class="card" style="border-left:3px solid #2d8a4e">
+      <div class="card-hd">
+        <span class="card-title">🎱 今日台球运</span>
+        <span style="font-size:10px;color:#ccc">娱乐参考</span>
+      </div>
+      <div style="text-align:center;margin-bottom:12px">
+        <span style="font-size:24px">${ft.poolAdvice.rating}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#555">
+        <div style="display:flex;gap:8px"><span style="color:#999;min-width:50px">手感</span><span>${ft.poolAdvice.feel}</span></div>
+        <div style="display:flex;gap:8px"><span style="color:#999;min-width:50px">白球</span><span>${ft.poolAdvice.white}</span></div>
+        <div style="display:flex;gap:8px"><span style="color:#999;min-width:50px">进袋</span><span>${ft.poolAdvice.pocket}</span></div>
+        <div style="display:flex;gap:8px"><span style="color:#999;min-width:50px">建议</span><span style="color:#8B0000;font-weight:600">${ft.poolAdvice.tip}</span></div>
+      </div>
     </div>
     <div class="card">
       <div class="card-hd"><span class="card-title">幸运指南</span></div>
