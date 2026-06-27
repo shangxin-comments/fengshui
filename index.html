@@ -229,8 +229,24 @@ function calcDailyFortune(bz,y,m,d){
     todayGZ:tp.gz,todayWX:WU_XING[tw],todayWXC:wxMap[tw],
     shiShen:ss,energyDesc:ed,score,
     suitable:adv.suitable,avoid:adv.avoid,note:adv.note,
+    stockAdvice:getStockAdvice(ss,score),
     luckyColor:wxColor[rw],luckyNumber:wxNum[rw],luckyDirection:wxDir[rw]
   };
+}
+function getStockAdvice(ss,score){
+  let advice={
+    '比肩':{action:'观望',label:'不宜大动',detail:'比肩竞争激烈，市场方向不明，建议持币观望，不要追涨杀跌。',pct:'20%',dir:'hold'},
+    '劫财':{action:'减仓',label:'防范风险',detail:'劫财当道，有破财之象。今日宜止盈止损，落袋为安，不宜开新仓。',pct:'10%',dir:'sell'},
+    '正印':{action:'持有',label:'稳健为上',detail:'正印护身，市场平稳。已持有的可继续拿着，适合买稳健型蓝筹。',pct:'60%',dir:'hold'},
+    '偏印':{action:'逆向',label:'独立思考',detail:'偏印独到，今日宜逆向思维，别人恐慌时你贪婪，小仓位试探。',pct:'30%',dir:'buy'},
+    '正官':{action:'守纪',label:'严守规则',detail:'正官当值，严格按交易纪律操作，设好止损线，不贪不惧。',pct:'40%',dir:'hold'},
+    '七杀':{action:'避险',label:'压力临身',detail:'七杀克身，市场波动剧烈，今日宜空仓或轻仓，忌重仓博弈。',pct:'5%',dir:'sell'},
+    '正财':{action:'持有',label:'细水长流',detail:'正财稳定，适合定投和长期持有，不追求短期暴利，稳扎稳打。',pct:'70%',dir:'hold'},
+    '偏财':{action:'短线',label:'快进快出',detail:'偏财流动，今日适合短线操作，快进快出见好就收，勿贪。',pct:'50%',dir:'buy'},
+    '食神':{action:'轻仓',label:'轻松心态',detail:'食神主乐，今日不宜盯盘焦虑，轻仓参与即可，心态平和最重要。',pct:'35%',dir:'hold'},
+    '伤官':{action:'试探',label:'小赌怡情',detail:'伤官有智但锋芒，可小仓位试探性买入，但不追高、不加杠杆。',pct:'25%',dir:'buy'}
+  };
+  return advice[ss]||advice['比肩'];
 }
 function getAdvice(ss){
   let m={
@@ -389,6 +405,24 @@ function renderMain(ft,bd){
           ${ft.avoid.map(x=>`<div class="yj-item"><span class="yj-icon">✘</span><span>${x}</span></div>`).join('')}
         </div>
       </div>
+    </div>
+    <div class="card" style="border-left:3px solid #b8860b">
+      <div class="card-hd">
+        <span class="card-title">💰 今日财运</span>
+        <span style="font-size:10px;color:#ccc">娱乐参考</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px">
+        <div style="width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#b8860b,#ffd700);display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;color:#fff;flex-shrink:0">${ft.stockAdvice.action}</div>
+        <div style="flex:1">
+          <span style="font-size:14px;font-weight:700;color:#3d1a04">${ft.stockAdvice.label}</span>
+          <span style="font-size:12px;color:#555;display:block;margin-top:4px;line-height:1.6">${ft.stockAdvice.detail}</span>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-around;padding:8px 0;background:#fef9f3;border-radius:8px">
+        <div style="text-align:center"><span style="font-size:10px;color:#999;display:block">建议仓位</span><span style="font-size:18px;font-weight:700;color:#b8860b">${ft.stockAdvice.pct}</span></div>
+        <div style="text-align:center"><span style="font-size:10px;color:#999;display:block">操作方向</span><span style="font-size:18px;font-weight:700;color:${ft.stockAdvice.dir==='buy'?'#c62828':ft.stockAdvice.dir==='sell'?'#2d8a4e':'#666'}">${ft.stockAdvice.dir==='buy'?'看多':ft.stockAdvice.dir==='sell'?'看空':'观望'}</span></div>
+      </div>
+      <div style="text-align:center;margin-top:8px;font-size:10px;color:#c9a87c">⚠ 仅供娱乐，不构成投资建议。股市有风险，入市需谨慎。</div>
     </div>
     <div class="card">
       <div class="card-hd"><span class="card-title">幸运指南</span></div>
